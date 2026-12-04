@@ -1,0 +1,4 @@
+# Generated adapters are byte-compared by gen_adapters.py --check and must stay
+# under size caps on every platform: keep LF line endings.
+adapters/** text eol=lf
+procedures/** text eol=lf
