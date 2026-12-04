@@ -7,7 +7,7 @@ description: Run several subagents on one codebase at once without them clobberi
 
 Parallel agents on one tree collide in ways that are hard to see afterwards: two agents edit the same file, one's write lands on the other's stale read, and the tests still pass because each change is individually fine.
 
-This skill implements the fleet mechanics described in `docs/orchestration-policy.md`. The canonical routing rule is: escalate effort for uncertainty/risk, and escalate to Ultra or broad fan-out for parallelism/divisibility.
+This skill implements the fleet mechanics described in `procedures/fleets.md`. The canonical routing rule is: escalate effort for uncertainty/risk, and escalate to Ultra or broad fan-out for parallelism/divisibility.
 
 ## The rules
 

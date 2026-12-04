@@ -26,7 +26,7 @@ Treat sessions as execution resources, not as sacred linear conversations.
 - When another environment such as Codex is better for repository execution or extra coding workers, route the implementation there and keep architecture/review in the reasoning-oriented session when supported.
 - Surface meaningful model/session/workspace routing changes to the user instead of silently moving work.
 
-See `docs/orchestration-policy.md` and the `adaptive-orchestration` skill for the canonical routing policy.
+See `procedures/model-routing.md` and the `adaptive-orchestration` skill for the canonical routing policy.
 
 ## MCP debug
 - `/mcp` in-session shows state when supported by the installed CLI.
