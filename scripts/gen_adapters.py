@@ -351,7 +351,7 @@ def render_copilot_agent(a: dict) -> str:
 
 def render_antigravity_agent(a: dict) -> str:
     head = ["---", f"name: {_yq(a['name'].replace('-', '_'))}", f"description: {_yq(a['description'])}",
-            "mainAgent: false", "subagent: true", "commandExecutionPolicy: auto", "---"]
+            "mainAgent: false", "subagent: true", "---"]
     body = (READ_ONLY_NOTE if _read_only(a) else "") + a["_body"]
     return "\n".join(head) + "\n" + GENERATED + "\n\n" + body
 
