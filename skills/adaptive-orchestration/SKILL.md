@@ -5,7 +5,7 @@ description: Route complex coding/research work across models, effort levels, Ch
 
 # adaptive-orchestration
 
-Use `docs/orchestration-policy.md` as the canonical policy. This skill turns that policy into an execution loop.
+Use `procedures/model-routing.md` (routing and escalation) and `procedures/fleets.md` (parallel execution) as the canonical policy. This skill turns that policy into an execution loop.
 
 ## 1. Classify the work
 
