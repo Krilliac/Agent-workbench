@@ -45,20 +45,41 @@ RX_GENERIC = re.compile(
 RX_NORM = re.compile(r"0x[0-9a-fA-F]+|[0-9]+|[A-Za-z]:[\\/][^\s'\"]+|/[^\s'\"]+")
 
 
+def detect_encoding(path):
+    with open(path, "rb") as bf:
+        head = bf.read(4)
+    if head.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        return "utf-32"
+    if head.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "utf-16"
+    if head.startswith(b"\xef\xbb\xbf"):
+        return "utf-8-sig"
+    return "utf-8"
+
+
 def iter_lines(paths):
     if not paths or paths == ["-"]:
+        first = True
         for line in sys.stdin:
-            yield line.rstrip("\n")
+            if first:
+                line = line.lstrip("\ufeff")
+                first = False
+            yield line.rstrip("\r\n")
         return
     for p in paths:
         if p == "-":
+            first = True
             for line in sys.stdin:
-                yield line.rstrip("\n")
+                if first:
+                    line = line.lstrip("\ufeff")
+                    first = False
+                yield line.rstrip("\r\n")
             continue
         try:
-            with open(p, "r", encoding="utf-8", errors="replace") as f:
+            enc = detect_encoding(p)
+            with open(p, "r", encoding=enc, errors="replace") as f:
                 for line in f:
-                    yield line.rstrip("\n")
+                    yield line.rstrip("\r\n")
         except OSError as e:
             print(f"# cannot read {p}: {e}", file=sys.stderr)
 

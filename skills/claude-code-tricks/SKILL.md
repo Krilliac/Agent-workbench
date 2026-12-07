@@ -11,7 +11,7 @@ description: Meta-skill for power-user Claude Code CLI usage -- hidden flags, MC
 - `--continue` -- last session in cwd.
 - `--print` -- one-shot; stdin -> respond -> exit.
 - `--output-format json` -- machine-readable; combine with `--print`.
-- `--dangerously-skip-permissions` -- only in trusted contexts.
+- `--dangerously-skip-permissions` -- user-only flag for isolated disposable environments; forbidden for agents to invoke or recommend as a workaround (`procedures/permissions-safety.md`).
 - `--remote-control "<name>"` -- WebSocket for external control when supported.
 - `claude models` (or the installed CLI's equivalent) -- inspect current model IDs before hard-coding one.
 
@@ -41,14 +41,17 @@ Common hook points include pre-tool-use, post-tool-use, session-start, and sessi
 - Keep a small debug log for hook failures rather than flooding the main transcript.
 
 ## /permissions
-Example `.claude/settings.json` pattern:
+Permission allow-lists are per-user settings and must never be shipped as repository defaults (`procedures/permissions-safety.md`).
+- **Never add wildcard Bash allow rules** (such as `Bash(cmake:*)` or `Bash(ninja:*)`; build tools can execute arbitrary commands via scripts or build rules).
+- Exact-command (non-wildcard) allow rules may only be added at the user's explicit request; never weaken permissions or route around a denial to make a check pass.
+
+Example narrow read-only `.claude/settings.json` pattern (review exact syntax against the installed CLI version before applying locally):
 ```json
 { "permissions": {
-    "allow": ["Bash(cmake:*)", "Bash(ninja:*)", "Read", "Edit"],
-    "deny": ["Bash(rm:*)"]
+    "allow": ["Read"]
 }}
 ```
-Review exact permission syntax against the installed CLI version before deploying broadly.
+Do not rely on pattern deny rules such as `Bash(rm -rf *)` as a safety control: they are trivially bypassed (`rm -r -f`, other tools, scripts). Keep Bash un-allow-listed so destructive commands need an explicit prompt.
 
 ## Fork
 Use the CLI's supported session fork/resume mechanism where available. If manipulating session files directly, first confirm the installed version's on-disk format and make a backup; internal storage formats can change.
@@ -73,3 +76,6 @@ Pin a model only after checking the current IDs exposed by the installed CLI. On
 - Model unavailable: query the installed CLI's current model list rather than relying on stale IDs.
 - Autorestart loop: launcher retries too fast; add backoff between attempts.
 - Parallel writers collide: stop, re-establish ownership boundaries, and use the `parallel-fanout` workflow.
+
+## Provenance
+Updated 2026-12-07 to align `/permissions` and `--dangerously-skip-permissions` guidance with `procedures/permissions-safety.md`.

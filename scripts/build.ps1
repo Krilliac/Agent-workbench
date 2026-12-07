@@ -56,8 +56,22 @@ if ($Dir) {
 Write-Host "--- build: $Command ---"
 $cd = if ($Dir) { 'cd /d "' + (Resolve-Path -LiteralPath $Dir).Path + '" && ' } else { '' }
 $inner = $cd + 'call "' + $Vcvars + '" ' + $VcvarsArgs + ' >nul && set CC=cl && set CXX=cl && set LD=link && set AR=lib && ' + $Command
-cmd /c $inner *> $log
-$code = $LASTEXITCODE
+$prevEap = $ErrorActionPreference
+$writer = [System.IO.StreamWriter]::new($log, $false, [System.Text.UTF8Encoding]::new($false))
+try {
+  $ErrorActionPreference = 'Continue'
+  & cmd /c $inner 2>&1 | ForEach-Object {
+    if ($_ -is [System.Management.Automation.ErrorRecord]) {
+      $writer.WriteLine($_.ToString())
+    } else {
+      $writer.WriteLine([string]$_)
+    }
+  }
+  $code = $LASTEXITCODE
+} finally {
+  $ErrorActionPreference = $prevEap
+  $writer.Dispose()
+}
 
 # 3) Distill the log to the errors that matter.
 Write-Host "--- errors (distilled) ---"

@@ -7,27 +7,28 @@ REM   claude-remote                          run in current dir, label = dir nam
 REM   claude-remote "C:\path\to\repo"        cd there, label = folder name
 REM   claude-remote "C:\path\to\repo" "Foo"  cd there, label = "Foo"
 
-setlocal EnableDelayedExpansion
+setlocal DisableDelayedExpansion
 
 set "REPO=%~1"
-if "%REPO%"=="" set "REPO=%CD%"
+if not defined REPO set "REPO=%CD%"
 
 set "NAME=%~2"
-if "%NAME%"=="" (
-    for %%A in ("%REPO%") do set "NAME=%%~nxA"
-)
+if not defined NAME for %%A in ("%REPO%") do set "NAME=%%~nxA"
 
 if not exist "%REPO%\" (
-    echo [claude-remote] Path not found: %REPO%
+    setlocal EnableDelayedExpansion
+    echo [claude-remote] Path not found: !REPO!
+    endlocal
     exit /b 1
 )
 
-echo [claude-remote] Repo:  %REPO%
-echo [claude-remote] Label: %NAME%
+setlocal EnableDelayedExpansion
+echo [claude-remote] Repo:  !REPO!
+echo [claude-remote] Label: !NAME!
 echo [claude-remote] Launching Claude Code with --remote-control...
 echo.
-
-cd /d "%REPO%"
-claude --remote-control "%NAME%"
-
 endlocal
+
+cd /d "%REPO%" || exit /b 1
+claude --remote-control "%NAME%"
+exit /b %ERRORLEVEL%

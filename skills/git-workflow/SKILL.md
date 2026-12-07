@@ -11,7 +11,7 @@ the engine convention: every autonomous / long-running branch uses `claude/<topi
 1. `git switch -c claude/<topic> origin/main` -- fork from `origin/main`, never local main.
 2. Commit small; each commit compiles under MSVC Debug.
 3. Rebase, don't merge, when catching up: `git fetch origin && git rebase origin/main`.
-4. Force-push with lease: `git push --force-with-lease origin claude/<topic>`.
+4. Force-push only with explicit user approval (`procedures/permissions-safety.md`, `procedures/git-worktree.md`), pinning the expected remote tip: `git push --force-with-lease=claude/<topic>:<expected-sha> origin claude/<topic>` (never bare `--force`, and never on `main` or a shared branch).
 
 ## Worktrees for parallel MSVC builds
 ```
@@ -36,3 +36,6 @@ git reset --hard HEAD@{N}
 - Don't commit `*.pdb`, `*.ilk`, `*.exp`.
 - Pin line endings in `.gitattributes`: `*.hlsl text eol=lf`.
 - After `git checkout <sha>`: `git switch -c` before committing.
+
+## Provenance
+Updated 2026-12-07 to align force-push guidance with `procedures/permissions-safety.md` and `procedures/git-worktree.md`.
