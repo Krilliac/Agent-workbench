@@ -45,13 +45,13 @@ Permission allow-lists are per-user settings and must never be shipped as reposi
 - **Never add wildcard Bash allow rules** (such as `Bash(cmake:*)` or `Bash(ninja:*)`; build tools can execute arbitrary commands via scripts or build rules).
 - Exact-command (non-wildcard) allow rules may only be added at the user's explicit request; never weaken permissions or route around a denial to make a check pass.
 
-Example narrow read-only / deny-list `.claude/settings.json` pattern (review exact syntax against the installed CLI version before applying locally):
+Example narrow read-only `.claude/settings.json` pattern (review exact syntax against the installed CLI version before applying locally):
 ```json
 { "permissions": {
-    "allow": ["Read"],
-    "deny": ["Bash(rm -rf *)"]
+    "allow": ["Read"]
 }}
 ```
+Do not rely on pattern deny rules such as `Bash(rm -rf *)` as a safety control: they are trivially bypassed (`rm -r -f`, other tools, scripts). Keep Bash un-allow-listed so destructive commands need an explicit prompt.
 
 ## Fork
 Use the CLI's supported session fork/resume mechanism where available. If manipulating session files directly, first confirm the installed version's on-disk format and make a backup; internal storage formats can change.

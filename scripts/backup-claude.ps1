@@ -2,12 +2,29 @@
 # to a secondary fixed drive, resolved at runtime - NOT hardcoded:
 #   preferred = non-system fixed drive with the most free space (>5 GB free)
 #   fallback  = the system drive (protects against ~/.claude corruption/deletion only)
-# Excludes regenerable ephemera (cache, paste-cache, shell-snapshots, downloads,
-# telemetry, daemon, session-env). Uses robocopy /MIR into <Drive>:\ClaudeBackup\claude.
-# Modes:
-#   (no args)        run a backup now
+# Mirrors with robocopy /MIR into <Drive>:\ClaudeBackup\claude.
+# Exclusions:
+#   directories: cache, paste-cache, shell-snapshots, downloads, telemetry, daemon,
+#                session-env, sessions, backups (regenerable ephemera)
+#   files:       *.lock, .credentials.json, .env*, *.key, *.pem, *token*, *secret*
+#   junctions/symlinked dirs are never followed (robocopy /XJ).
+# ACL hardening: before copying, each destination directory is restricted to SYSTEM,
+# Administrators and the current user (inheritance removed). A destination that is a
+# reparse point, or whose ACL cannot be restricted (e.g. pre-existing folder owned by
+# another SID), is SKIPPED loudly: message on console + stderr with a remediation hint.
+# Later destinations are still tried so that some backup exists.
+# Parameters:
 #   -IfDue           only run if the last successful backup is older than -MaxAgeHours
 #   -MaxAgeHours <n> freshness threshold for -IfDue (default 24)
+#   -SourceDir <p>   directory to back up (default ~/.claude)
+#   -DestinationPaths <p[]>  explicit destination directories, tried in order
+#                    (default: auto-resolved drives as described above)
+# Exit codes:
+#   0  mirrored to a destination and no destination was skipped
+#   1  total failure: no destination received a mirror
+#   2  at least one destination was skipped because its ACL could not be restricted
+#      (even if a later destination succeeded); the summary line names each one; the .last-backup stamp
+#      is not refreshed, so -IfDue retries next time
 [CmdletBinding()]
 param(
   [switch]$IfDue,
@@ -79,11 +96,19 @@ $exFiles = @('*.lock', '.credentials.json', '.env*', '*.key', '*.pem', '*token*'
 
 $started = Get-Date
 $target = $null
+$aclSkipped = @()
 foreach ($dest in $destinations) {
   try {
     Set-RestrictedDirectoryAcl -Path $dest
   } catch {
-    "$((Get-Date).ToString('o')) FAILED (acl: $($_.Exception.Message)) -> $dest" | Out-File $log -Append -Encoding utf8
+    $reason = $_.Exception.Message
+    "$((Get-Date).ToString('o')) FAILED (acl: $reason) -> $dest" | Out-File $log -Append -Encoding utf8
+    $aclSkipped += $dest
+    $msg = "claude backup: SKIPPED destination '$dest': could not restrict its ACL ($reason). " +
+           "Fix: run once elevated 'takeown /f ""$dest"" /r /d y' then 'icacls ""$dest"" /reset /t', " +
+           "or delete the folder so this script recreates it."
+    Write-Host $msg
+    [Console]::Error.WriteLine($msg)
     continue
   }
   $rcArgs = @($src, $dest, '/MIR', '/XJ', '/R:1', '/W:1', '/NFL', '/NDL', '/NP', '/NJH',
@@ -95,11 +120,13 @@ foreach ($dest in $destinations) {
 }
 
 $secs = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
+$skipNote = if ($aclSkipped.Count -gt 0) { " [SKIPPED (acl): $($aclSkipped -join ', ')]" } else { '' }
 if ($target) {
-  "$((Get-Date).ToString('o')) OK (${secs}s) -> $target" | Out-File $stamp -Encoding utf8
-  "$((Get-Date).ToString('o')) OK (${secs}s) -> $target" | Out-File $log -Append -Encoding utf8
-  Write-Host "claude backup: mirrored ~/.claude -> $target (${secs}s)"
+  if ($aclSkipped.Count -eq 0) { "$((Get-Date).ToString('o')) OK (${secs}s) -> $target$skipNote" | Out-File $stamp -Encoding utf8 }
+  "$((Get-Date).ToString('o')) OK (${secs}s) -> $target$skipNote" | Out-File $log -Append -Encoding utf8
+  Write-Host "claude backup: mirrored ~/.claude -> $target (${secs}s)$skipNote"
+  if ($aclSkipped.Count -gt 0) { exit 2 }
 } else {
-  Write-Host "claude backup FAILED on all targets: $($destinations -join ', ') - see $log"
+  Write-Host "claude backup FAILED on all targets: $($destinations -join ', ') - see $log$skipNote"
   exit 1
 }

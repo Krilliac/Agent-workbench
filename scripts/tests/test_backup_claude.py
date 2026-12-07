@@ -34,14 +34,11 @@ class TestBackupClaudePs1(unittest.TestCase):
             args_log = tmp_path / "rc_args.txt"
             env = self._env_with_stub_robocopy(bin_dir, home_dir, exit_code=8, args_log=args_log)
 
-            # Use a stub drive list via SourceDir/DestinationPaths if supported, else default drives with stub robocopy.
-            # Note: stub robocopy exits 8 immediately without touching any drive.
-            # To avoid creating real directories at drive roots during stubbed failure tests,
-            # pass -DestinationPaths when available or point to a temp path.
-            script_text = BACKUP_PS1.read_text(encoding="utf-8")
-            cmd = ["powershell.exe", "-NoProfile", "-File", str(BACKUP_PS1)]
-            if "DestinationPaths" in script_text:
-                cmd += ["-SourceDir", str(home_dir / ".claude"), "-DestinationPaths", str(tmp_path / "dest-fail")]
+            cmd = [
+                "powershell.exe", "-NoProfile", "-File", str(BACKUP_PS1),
+                "-SourceDir", str(home_dir / ".claude"),
+                "-DestinationPaths", str(tmp_path / "dest-fail"),
+            ]
 
             proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
             self.assertNotEqual(
@@ -74,25 +71,6 @@ class TestBackupClaudePs1(unittest.TestCase):
 
             dest = tmp_path / "backup_dest" / "claude"
             try:
-                script_text = BACKUP_PS1.read_text(encoding="utf-8")
-                if "DestinationPaths" not in script_text:
-                    # Fallback static/stub check for RED test against original script without touching real D:\ClaudeBackup
-                    bin_dir = tmp_path / "bin"
-                    bin_dir.mkdir()
-                    args_log = tmp_path / "rc_args.txt"
-                    env = self._env_with_stub_robocopy(bin_dir, tmp_path / "home", exit_code=8, args_log=args_log)
-                    subprocess.run(
-                        ["powershell.exe", "-NoProfile", "-File", str(BACKUP_PS1)],
-                        capture_output=True,
-                        text=True,
-                        env=env,
-                    )
-                    logged = args_log.read_text(encoding="utf-8") if args_log.exists() else ""
-                    self.assertIn("/XJ", logged, f"Missing /XJ in robocopy args: {logged}")
-                    for pat in ("*.key", "*.pem", ".env*", "*token*", "*secret*"):
-                        self.assertIn(pat, logged, f"Missing {pat} exclusion in robocopy args: {logged}")
-                    self.fail("Original backup-claude.ps1 lacks DestinationPaths / ACL hardening")
-
                 proc = subprocess.run(
                     [
                         "powershell.exe",
@@ -155,6 +133,46 @@ class TestBackupClaudePs1(unittest.TestCase):
             finally:
                 if junc.exists():
                     subprocess.run(f'rmdir "{junc}"', shell=True, capture_output=True)
+
+    def test_acl_failure_skips_destination_and_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            src = tmp_path / "home" / ".claude"
+            src.mkdir(parents=True)
+            (src / "settings.json").write_text('{"ok": true}\n', encoding="utf-8")
+            bad =tmp_path / "bad_dest"
+            good = tmp_path / "good_dest"
+            bad.mkdir()
+            try:
+                # Drop inherited ACEs, then give OWNER RIGHTS (S-1-3-4) read only: the owner
+                # loses its implicit WRITE_DAC, so Set-Acl fails without needing admin.
+                for args in (["/inheritance:r"], ["/grant", "*S-1-3-4:(R)"]):
+                    r = subprocess.run(["icacls", str(bad), *args], capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                proc = subprocess.run(
+                    [
+                        "powershell.exe", "-NoProfile", "-Command",
+                        f"& '{BACKUP_PS1}' -SourceDir '{src}' -DestinationPaths '{bad}','{good}'; exit $LASTEXITCODE",
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                out = proc.stdout + proc.stderr
+                self.assertEqual(proc.returncode, 2, out)
+                self.assertTrue((good / "settings.json").is_file(), "Fallback destination was not mirrored\n" + out)
+                self.assertIn("SKIPPED", proc.stderr, out)
+                self.assertIn(str(bad), proc.stderr, out)
+                self.assertIn(str(bad), proc.stdout, out)
+                self.assertIn("takeown", proc.stderr, out)
+            finally:
+                # Restore an ACL that lets TemporaryDirectory delete the tree. The owner has
+                # no WRITE_DAC here, so icacls /reset may fail; the dir is empty, so remove it.
+                subprocess.run(["icacls", str(bad), "/reset", "/t"], capture_output=True)
+                if bad.exists():
+                    try:
+                        bad.rmdir()
+                    except OSError:
+                        pass
 
 
 if __name__ == "__main__":
