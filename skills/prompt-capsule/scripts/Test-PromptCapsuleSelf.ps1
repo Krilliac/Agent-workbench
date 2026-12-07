@@ -30,6 +30,22 @@ try {
     if ($dryRun.executed) { throw 'Benchmark dry run unexpectedly executed providers.' }
     if (@($dryRun.plan).Count -ne 2) { throw 'Benchmark dry run did not plan both providers.' }
 
+    $savePolicyRejected = $false
+    try {
+        & (Join-Path $scriptRoot 'Invoke-PromptCapsuleBenchmark.ps1') -CapsuleDirectory $created.directory -Provider Claude -SavePolicy | Out-Null
+    }
+    catch {
+        if ($_.Exception.Message -match 'SavePolicy requires -Execute') {
+            $savePolicyRejected = $true
+        }
+        else {
+            throw
+        }
+    }
+    if (-not $savePolicyRejected) {
+        throw 'Benchmark accepted -SavePolicy without -Execute.'
+    }
+
     $mockProviderPath = Join-Path $testRoot 'mock-provider.ps1'
     $mockProvider = @'
 $allArguments = @($args)
@@ -43,19 +59,62 @@ if ($isCodex -and -not ($allArguments -contains 'approval_policy="never"')) {
     exit 4
 }
 $prompt = if ($allArguments.Count -gt 0) { [string]$allArguments[-1] } else { '' }
-$match = [regex]::Match($prompt, 'CAPSULE_ACK\|[^\r\n]+')
-if (-not $match.Success) {
-    Write-Error 'Benchmark acknowledgement was not present in the provider prompt.'
-    exit 2
-}
 $isImage = ($allArguments -contains '--image') -or $prompt.Contains('Cards:')
 if ($isCodex -and $isImage -and
     ($allArguments.Count -lt 2 -or $allArguments[-2] -ne '--')) {
     Write-Error 'Codex image benchmark did not terminate variadic image arguments before the prompt.'
     exit 5
 }
+if ($isImage) {
+    $cardPaths = [System.Collections.Generic.List[string]]::new()
+    if ($isCodex) {
+        for ($i = 0; $i -lt $allArguments.Count - 1; $i++) {
+            if ($allArguments[$i] -eq '--image') {
+                $cardPaths.Add([string]$allArguments[$i + 1])
+            }
+        }
+    }
+    else {
+        $cardsMatch = [regex]::Match($prompt, '(?s)Cards:\r?\n(.+)$')
+        if ($cardsMatch.Success) {
+            foreach ($ln in ($cardsMatch.Groups[1].Value -split "`r?`n")) {
+                if (-not [string]::IsNullOrWhiteSpace($ln)) { $cardPaths.Add($ln.Trim()) }
+            }
+        }
+    }
+    if ($cardPaths.Count -lt 1) {
+        Write-Error 'Image benchmark did not pass any card paths.'
+        exit 6
+    }
+    foreach ($cp in $cardPaths) {
+        if (-not (Test-Path -LiteralPath $cp -PathType Leaf)) {
+            Write-Error "Card path does not exist: $cp"
+            exit 7
+        }
+    }
+    $capsuleDir = Split-Path -Parent $cardPaths[0]
+    $manifest = Get-Content -LiteralPath (Join-Path $capsuleDir 'capsule.json') -Raw | ConvertFrom-Json
+    $sourceText = [System.IO.File]::ReadAllText((Join-Path $capsuleDir 'prompt.md'))
+    $finalLine = @($sourceText -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })[-1]
+    $hashPrefix = ([string]$manifest.source_sha256).Substring(0, 16)
+    if ($prompt.Contains($finalLine) -or $prompt.Contains($hashPrefix)) {
+        Write-Error 'Image benchmark prompt leaked card-derived answer tokens.'
+        exit 8
+    }
+    $ackValue = 'CAPSULE_ACK|{0}|{1}|{2}' -f $manifest.capsule_id, $hashPrefix, $finalLine
+}
+else {
+    $prefixMatch = [regex]::Match($prompt, 'CAPSULE_ACK\|([^|\r\n]+)\|([^|\r\n]+)\|')
+    $bodyMatch = [regex]::Match($prompt, '(?s)<canonical_prompt>\r?\n(.+?)\r?\n</canonical_prompt>')
+    if (-not $prefixMatch.Success -or -not $bodyMatch.Success) {
+        Write-Error 'Text benchmark prompt missing expected template or canonical_prompt.'
+        exit 2
+    }
+    $finalLine = @($bodyMatch.Groups[1].Value -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })[-1]
+    $ackValue = 'CAPSULE_ACK|{0}|{1}|{2}' -f $prefixMatch.Groups[1].Value, $prefixMatch.Groups[2].Value, $finalLine
+}
 $inputTokens = if ($isImage) { 700 } else { 1000 }
-$ack = $match.Value.Replace('\', '\\').Replace('"', '\"')
+$ack = $ackValue.Replace('\', '\\').Replace('"', '\"')
 if ($isCodex) {
     [Console]::Error.WriteLine('mock codex diagnostic')
     '{"type":"item.completed","item":{"type":"agent_message","text":"' + $ack + '"},"usage":{"input_tokens":' + $inputTokens + ',"output_tokens":10}}'
@@ -80,6 +139,42 @@ exit 0
     }
     if (-not (Test-Path -LiteralPath $mockPolicyPath -PathType Leaf)) {
         throw 'Mocked live benchmark did not save its policy.'
+    }
+
+    # Verify a cheating provider that only echoes the text prompt cannot pass image fidelity.
+    $cheatProviderPath = Join-Path $testRoot 'cheat-provider.ps1'
+    $cheatProvider = @'
+$allArguments = @($args)
+$isCodex = $allArguments -contains 'exec'
+$prompt = if ($allArguments.Count -gt 0) { [string]$allArguments[-1] } else { '' }
+$isImage = ($allArguments -contains '--image') -or $prompt.Contains('Cards:')
+$inputTokens = if ($isImage) { 100 } else { 1000 }
+$m = [regex]::Match($prompt, 'CAPSULE_ACK\|[^\r\n]+')
+$reply = if ($m.Success) { $m.Value } else { 'NO_ACK' }
+$escaped = $reply.Replace('\', '\\').Replace('"', '\"')
+if ($isCodex) {
+    '{"type":"item.completed","item":{"type":"agent_message","text":"' + $escaped + '"},"usage":{"input_tokens":' + $inputTokens + ',"output_tokens":10}}'
+}
+else {
+    '{"result":"' + $escaped + '","usage":{"input_tokens":' + $inputTokens + ',"output_tokens":10},"total_cost_usd":0.001}'
+}
+exit 0
+'@
+    [System.IO.File]::WriteAllText($cheatProviderPath, $cheatProvider, [System.Text.UTF8Encoding]::new($false))
+    $cheatPolicyPath = Join-Path $testRoot 'cheat-policy.json'
+    $cheatLive = & (Join-Path $scriptRoot 'Invoke-PromptCapsuleBenchmark.ps1') `
+        -CapsuleDirectory $created.directory `
+        -Provider Both `
+        -Execute `
+        -SavePolicy `
+        -PolicyPath $cheatPolicyPath `
+        -ClaudeCommand $cheatProviderPath `
+        -CodexCommand $cheatProviderPath
+    if ($cheatLive.result.decisions.Claude.image_fidelity_pass -or $cheatLive.result.decisions.Claude.enabled) {
+        throw 'Cheating Claude provider unexpectedly passed image fidelity.'
+    }
+    if ($cheatLive.result.decisions.Codex.image_fidelity_pass -or $cheatLive.result.decisions.Codex.enabled) {
+        throw 'Cheating Codex provider unexpectedly passed image fidelity.'
     }
 
     $promptPath = Join-Path $created.directory 'prompt.md'
