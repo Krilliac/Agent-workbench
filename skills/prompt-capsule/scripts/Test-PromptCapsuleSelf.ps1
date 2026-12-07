@@ -93,6 +93,116 @@ exit 0
     }
     if (-not $tamperCaught) { throw 'Validator failed to detect source tampering.' }
 
+    # M11-07 regression tests: manifest integrity coverage, path traversal, and reparse points.
+    function Test-ValidatorRejects {
+        param([string]$CapsuleDir, [string]$CaseName)
+        $caught = $false
+        try {
+            & (Join-Path $scriptRoot 'Test-PromptCapsule.ps1') -CapsuleDirectory $CapsuleDir | Out-Null
+        }
+        catch {
+            $caught = $true
+        }
+        if (-not $caught) {
+            throw "Validator unexpectedly accepted invalid capsule case: $CaseName"
+        }
+    }
+
+    function Get-LocalStringSha256 {
+        param([string]$Value)
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($Value)
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            return ([System.BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLowerInvariant()
+        }
+        finally {
+            $sha.Dispose()
+        }
+    }
+
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $secBase = & (Join-Path $scriptRoot 'New-PromptCapsule.ps1') `
+        -PromptFile $fixture `
+        -Name 'sectest' `
+        -CapsuleId 'sectest-capsule-v1' `
+        -OutputDirectory $testRoot `
+        -Density Dense
+    $outsidePng = Join-Path $testRoot 'outside-card.png'
+    Copy-Item -LiteralPath (Join-Path $secBase.directory 'prompt-card-001.png') -Destination $outsidePng -Force
+
+    # Case 1: empty integrity_entries with matching root hash + tampered prompt.md
+    $caseEmptyDir = Join-Path $testRoot 'case-empty-entries'
+    Copy-Item -LiteralPath $secBase.directory -Destination $caseEmptyDir -Recurse -Force
+    [System.IO.File]::WriteAllText((Join-Path $caseEmptyDir 'prompt.md'), "TAMPERED PROMPT`n", $utf8NoBom)
+    $mEmpty = Get-Content -LiteralPath (Join-Path $caseEmptyDir 'capsule.json') -Raw | ConvertFrom-Json
+    $mEmpty.integrity_entries = @()
+    $mEmpty.integrity_root_sha256 = Get-LocalStringSha256 -Value "`n"
+    [System.IO.File]::WriteAllText((Join-Path $caseEmptyDir 'capsule.json'), (($mEmpty | ConvertTo-Json -Depth 8) + "`n"), $utf8NoBom)
+    Test-ValidatorRejects -CapsuleDir $caseEmptyDir -CaseName 'empty integrity_entries bypass'
+
+    # Case 2: relative traversal in manifest.images[].path
+    $caseTravDir = Join-Path $testRoot 'case-image-traversal'
+    Copy-Item -LiteralPath $secBase.directory -Destination $caseTravDir -Recurse -Force
+    $mTrav = Get-Content -LiteralPath (Join-Path $caseTravDir 'capsule.json') -Raw | ConvertFrom-Json
+    $mTrav.images[0].path = '..\outside-card.png'
+    [System.IO.File]::WriteAllText((Join-Path $caseTravDir 'capsule.json'), (($mTrav | ConvertTo-Json -Depth 8) + "`n"), $utf8NoBom)
+    Test-ValidatorRejects -CapsuleDir $caseTravDir -CaseName 'images[].path relative traversal'
+
+    # Case 3: manifest.source_sha256 mismatch with integrity_entries prompt.md hash
+    $caseSrcShaDir = Join-Path $testRoot 'case-source-sha-mismatch'
+    Copy-Item -LiteralPath $secBase.directory -Destination $caseSrcShaDir -Recurse -Force
+    $mSrcSha = Get-Content -LiteralPath (Join-Path $caseSrcShaDir 'capsule.json') -Raw | ConvertFrom-Json
+    $mSrcSha.source_sha256 = ('0' * 64)
+    [System.IO.File]::WriteAllText((Join-Path $caseSrcShaDir 'capsule.json'), (($mSrcSha | ConvertTo-Json -Depth 8) + "`n"), $utf8NoBom)
+    Test-ValidatorRejects -CapsuleDir $caseSrcShaDir -CaseName 'source_sha256 mismatch'
+
+    # Case 4: manifest.images[].sha256 mismatch with integrity_entries hash
+    $caseImgShaDir = Join-Path $testRoot 'case-image-sha-mismatch'
+    Copy-Item -LiteralPath $secBase.directory -Destination $caseImgShaDir -Recurse -Force
+    $mImgSha = Get-Content -LiteralPath (Join-Path $caseImgShaDir 'capsule.json') -Raw | ConvertFrom-Json
+    $mImgSha.images[0].sha256 = ('0' * 64)
+    [System.IO.File]::WriteAllText((Join-Path $caseImgShaDir 'capsule.json'), (($mImgSha | ConvertTo-Json -Depth 8) + "`n"), $utf8NoBom)
+    Test-ValidatorRejects -CapsuleDir $caseImgShaDir -CaseName 'images[].sha256 mismatch'
+
+    # Case 5: integrity_entries omits image entry (prompt.md only)
+    $caseMissingImgDir = Join-Path $testRoot 'case-missing-image-entry'
+    Copy-Item -LiteralPath $secBase.directory -Destination $caseMissingImgDir -Recurse -Force
+    $mMissImg = Get-Content -LiteralPath (Join-Path $caseMissingImgDir 'capsule.json') -Raw | ConvertFrom-Json
+    $promptOnly = @($mMissImg.integrity_entries | Where-Object { $_.path -eq 'prompt.md' })
+    $mMissImg.integrity_entries = $promptOnly
+    $mMissImg.integrity_root_sha256 = Get-LocalStringSha256 -Value ("{0}:{1}`n" -f $promptOnly[0].path, $promptOnly[0].sha256)
+    [System.IO.File]::WriteAllText((Join-Path $caseMissingImgDir 'capsule.json'), (($mMissImg | ConvertTo-Json -Depth 8) + "`n"), $utf8NoBom)
+    Test-ValidatorRejects -CapsuleDir $caseMissingImgDir -CaseName 'integrity_entries omitting image'
+
+    # Case 6: junction (reparse point) inside capsule directory escaping to outside folder
+    $caseJuncDir = Join-Path $testRoot 'case-junction-escape'
+    $outsideSub = Join-Path $testRoot 'outside-sub'
+    [System.IO.Directory]::CreateDirectory($outsideSub) | Out-Null
+    Copy-Item -LiteralPath $outsidePng -Destination (Join-Path $outsideSub 'card.png') -Force
+    Copy-Item -LiteralPath $secBase.directory -Destination $caseJuncDir -Recurse -Force
+    $juncPath = Join-Path $caseJuncDir 'linkdir'
+    & cmd /c "mklink /J `"$juncPath`" `"$outsideSub`"" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to create test directory junction at $juncPath"
+    }
+    try {
+        $mJunc = Get-Content -LiteralPath (Join-Path $caseJuncDir 'capsule.json') -Raw | ConvertFrom-Json
+        $imgSha = (Get-FileHash -LiteralPath (Join-Path $outsideSub 'card.png') -Algorithm SHA256).Hash.ToLowerInvariant()
+        $mJunc.images[0].path = 'linkdir\card.png'
+        $mJunc.images[0].sha256 = $imgSha
+        $mJunc.integrity_entries[1].path = 'linkdir\card.png'
+        $mJunc.integrity_entries[1].sha256 = $imgSha
+        $juncMaterial = (($mJunc.integrity_entries | ForEach-Object { '{0}:{1}' -f $_.path, $_.sha256 }) -join "`n") + "`n"
+        $mJunc.integrity_root_sha256 = Get-LocalStringSha256 -Value $juncMaterial
+        [System.IO.File]::WriteAllText((Join-Path $caseJuncDir 'capsule.json'), (($mJunc | ConvertTo-Json -Depth 8) + "`n"), $utf8NoBom)
+        Test-ValidatorRejects -CapsuleDir $caseJuncDir -CaseName 'reparse point junction escape'
+    }
+    finally {
+        if (Test-Path -LiteralPath $juncPath) {
+            & cmd /c "rmdir `"$juncPath`"" | Out-Null
+        }
+    }
+
     [pscustomobject]@{
         passed = $true
         renderer_pages = $created.pages
@@ -100,6 +210,7 @@ exit 0
         estimated_text_tokens = $measured.estimated_text_tokens
         exact_visual_tokens = $measured.exact_visual_tokens
         tamper_detection = 'passed'
+        manifest_integrity_guards = 'passed'
         benchmark_dry_run = 'passed'
         benchmark_mocked_live = 'passed'
         policy_gate = 'passed'
