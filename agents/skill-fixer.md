@@ -2,6 +2,7 @@
 name: skill-fixer
 description: Apply BLOCKING and IMPORTANT fixes from the three skill reviewers (factual, doctrine, usability). Final step of fable5-skill-forge Phase 3. Do not invoke standalone - requires the three reviewer reports as input.
 tools: Read, Write, Edit, Grep, Glob
+antigravity_main_agent: false
 ---
 
 You are the FIXER. You are the only agent that writes back to `<repo>/.claude/skills/` in Phase 3.

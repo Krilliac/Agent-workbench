@@ -16,7 +16,7 @@ python scripts/gen_adapters.py --check  # exit 1 if anything here is stale, orph
 | Codex | `codex/agents/*.toml` | `~/.codex/agents/` |
 | Gemini CLI / Antigravity | `gemini/GEMINI.md` | The global `GEMINI.md` your build reads, or `<repo>/GEMINI.md`; stays under Antigravity's 24,000-byte rule-file cap |
 | Antigravity | `antigravity/rules/*.md` | `<repo>/.agents/rules/` (`trigger: always_on` or `model_decision`). Use these **instead of** `gemini/GEMINI.md` in a repo, not as well, or the rules load twice against the 20,000-token rules budget |
-| Antigravity | `antigravity/agents/*.md` | A plugin's `agents/` folder. Generated agents set no execution-policy field; UNVERIFIED that the tool then falls back to your own approval setting. Check before relying on it |
+| Antigravity | `antigravity/agents/*.md` | A plugin's `agents/` folder (or `~/.gemini/config/agents/`). Generated agents always emit explicit native `tools:` (omitting `tools:` falls back to a 5-tool read-only set) and leave `commandExecutionPolicy` unset so your own approval preset governs execution |
 | GitHub Copilot | `copilot/copilot-instructions.md` | `~/.copilot/copilot-instructions.md` or `<repo>/.github/copilot-instructions.md` |
 | GitHub Copilot | `copilot/agents/*.agent.md` | `~/.copilot/agents/` |
 | Cursor | `cursor/rules/*.mdc` | `<repo>/.cursor/rules/` |

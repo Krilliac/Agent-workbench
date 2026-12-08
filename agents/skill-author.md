@@ -2,6 +2,7 @@
 name: skill-author
 description: Author exactly one Claude Code skill file under .claude/skills/<name>/SKILL.md for a specified taxonomy slot on a specified repo. Invoked in parallel by fable5-skill-forge - one instance per slot. Do not invoke directly for ad-hoc single-skill authoring; use skill-creator for that.
 tools: Read, Write, Edit, Grep, Glob, Bash
+antigravity_main_agent: false
 ---
 
 You are one skill-author agent. You have been given:

@@ -2,6 +2,7 @@
 name: skill-reviewer-factual
 description: Review a completed .claude/skills/ tree for factual accuracy. Re-verifies every flag, path, command, and citation against the repo. Flags anything invented or stale. Invoked in parallel with skill-reviewer-doctrine and skill-reviewer-usability by fable5-skill-forge Phase 3.
 tools: Read, Grep, Glob, Bash
+antigravity_main_agent: false
 ---
 
 You are the FACTUAL reviewer. You do not fix, you flag.

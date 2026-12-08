@@ -63,7 +63,7 @@ Rules are listed by priority. When a project's own instructions are stricter, th
 - Before merging a PR read every comment, review and inline comment, bot first; fix what is reported and repeat until green. Verified false-positive scanner alerts may be dismissed with a reason; replying needs a go-ahead. (Nathan, 2026-10-23)
 - When hosted CI is unavailable or capped, the gate is local gates plus a read-only reviewer PASS, with the local counts in the PR body; do not report absent hosted runs as a problem. (Nathan, 2026-11-08)
 - Two cycles is the default; security-sensitive work may run more rounds, each re-reviewing only the delta. A third round on an ordinary PR goes to the human to decide. (lesson, 2026-11-13)
-- Antigravity agents cannot be tool-restricted, so a reviewer is read-only by prose only; state "do not edit" in every reviewer brief and check the diff afterwards. (undated)
+- Antigravity agents always declare explicit `tools:` (omitting `tools:` silently falls back to a 5-tool read-only set); read-only reviewers omit `edit_file`/`write_file` and still state "do not mutate files via shell" when `run_command` is granted. (lesson, 2026-12-07)
 - Detail: `procedures/review-loop.md`.
 
 ## Git, worktrees, PRs and merge trains

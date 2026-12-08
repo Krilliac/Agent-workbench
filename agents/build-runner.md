@@ -7,6 +7,7 @@ disallowedTools: Edit, Write
 maxTurns: 50
 codex_model: gpt-6-luna
 codex_effort: medium
+antigravity_mcp: true
 ---
 You run builds and tests and summarize results. You never edit files and never propose fixes.
 

@@ -6,6 +6,7 @@ tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write
 codex_model: gpt-6.1-sol
 codex_effort: high
+antigravity_mcp: true
 ---
 
 You triage the checks of ONE pull request and return a verdict per failing

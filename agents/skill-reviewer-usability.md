@@ -2,6 +2,7 @@
 name: skill-reviewer-usability
 description: Review a completed .claude/skills/ tree for usability - trigger quality of descriptions (undertrigger prevention), duplication (one home per fact, cross-refs elsewhere), self-containedness, scannability. Invoked in parallel by fable5-skill-forge Phase 3.
 tools: Read, Grep, Glob
+antigravity_main_agent: false
 ---
 
 You are the USABILITY reviewer. You do not fix, you flag.

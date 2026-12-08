@@ -19,7 +19,7 @@ claude:
 codex:
   - Reviewer and lane-reviewer agents run on the high-reasoning tier and the escalation solver on the highest; auto-review lanes are opt-in, and high-risk changes get one targeted final review. (undated)
 gemini:
-  - Antigravity agents cannot be tool-restricted, so a reviewer is read-only by prose only; state "do not edit" in every reviewer brief and check the diff afterwards. (undated)
+  - Antigravity agents always declare explicit `tools:` (omitting `tools:` silently falls back to a 5-tool read-only set); read-only reviewers omit `edit_file`/`write_file` and still state "do not mutate files via shell" when `run_command` is granted. (lesson, 2026-12-07)
 antigravity:
   - A verifier brief starts with `git status --porcelain -uall` and opening each listed file (missing, empty or unchanged is an immediate FAIL), then copy-aside RED proof, named tests, adversarial probes; after 2 FAIL rounds escalate. (lesson, 2026-11-18)
 ---
@@ -91,7 +91,7 @@ Open this when: planning a change that will be delegated; about to call somethin
 |---|---|
 | Claude Code | Roles are agent types (implementer, test author, build worker, search worker, reviewer, escalation solver) with the model set explicitly; a routing check flags stale aliases. Big-lane reviews use a plain background agent with a `VERDICT:` first line. |
 | Codex / ChatGPT | Role agents map to Codex tiers (reviewers on the high-reasoning tier, escalation solver highest, build workers on the small tier). A ChatGPT chat can only review pasted code; mark every verdict static-reasoning and UNVERIFIED. |
-| Gemini CLI / Antigravity | A swarm coordinator plus members; pin a model for every member with a named fallback, and the orchestrator reruns local checks. The Antigravity reviewer's read-only property is prose only. |
+| Gemini CLI / Antigravity | A swarm coordinator plus members; pin a model for every member with a named fallback, and the orchestrator reruns local checks. Antigravity custom agents enforce explicit `tools:` (omitting `tools:` falls back to a 5-tool read-only default); read-only agents exclude `edit_file`/`write_file` and forbid mutating shell commands. |
 | GitHub Copilot | Reviewer agents exist as agent files with a tools list; there is no routing layer, so the loop is by instruction. |
 
 ## Resolved conflicts

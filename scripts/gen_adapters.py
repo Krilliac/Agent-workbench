@@ -307,6 +307,70 @@ def _read_only(agent: dict) -> bool:
 
 READ_ONLY_NOTE = ("Read-only role: do not create, edit or delete files. "
                   "(Enforced by tool restrictions in Claude Code; in this tool it is an instruction only.)\n\n")
+AG_READ_ONLY_SHELL_NOTE = (
+    "Read-only role: `edit_file` and `write_file` are excluded from this agent's tools; "
+    "do not create, edit, or delete files via shell commands either.\n\n"
+)
+AG_READ_ONLY_PURE_NOTE = (
+    "Read-only role: `edit_file`, `write_file`, and `run_command` are excluded from this agent's tools.\n\n"
+)
+
+AG_TOOL_MAP = {
+    "Read": ("read_file",),
+    "Grep": ("read_file",),
+    "Glob": ("read_file",),
+    "Edit": ("edit_file",),
+    "MultiEdit": ("edit_file",),
+    "Write": ("write_file",),
+    "Bash": ("run_command", "manage_task"),
+    "WebFetch": ("search_web",),
+    "WebSearch": ("search_web",),
+}
+AG_DEFAULT_ALL_TOOLS = (
+    "read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web",
+)
+
+
+def _antigravity_tools(a: dict) -> list[str]:
+    """Map canonical Claude-style tool grants to verified Antigravity native tool names.
+
+    Antigravity falls back to a tiny 5-tool read-only set whenever `tools:` is omitted,
+    so generated Antigravity agents always emit an explicit least-privilege `tools:` list.
+    """
+    raw = a.get("tools")
+    banned = set(_tool_list(a.get("disallowedTools")))
+    mapped: list[str] = []
+
+    def add(tool_name: str) -> None:
+        if tool_name not in mapped:
+            mapped.append(tool_name)
+
+    if raw is None or (isinstance(raw, str) and raw.strip() in ("", "*")):
+        for t in AG_DEFAULT_ALL_TOOLS:
+            add(t)
+    else:
+        for grant in _tool_list(raw):
+            for t in AG_TOOL_MAP.get(grant, ()):
+                add(t)
+        if not mapped:
+            add("read_file")
+
+    if "Edit" in banned or "MultiEdit" in banned:
+        mapped = [t for t in mapped if t != "edit_file"]
+    if "Write" in banned:
+        mapped = [t for t in mapped if t != "write_file"]
+    if "Bash" in banned:
+        mapped = [t for t in mapped if t not in ("run_command", "manage_task")]
+
+    add("send_message")
+    add("schedule")
+    if a.get("antigravity_mcp"):
+        for t in ("call_mcp_tool", "list_resources", "read_resource"):
+            add(t)
+    if a.get("antigravity_subagents"):
+        for t in ("invoke_subagent", "manage_subagents"):
+            add(t)
+    return mapped
 
 
 def _toml_controls(text: str, keep: str) -> str:
@@ -350,9 +414,23 @@ def render_copilot_agent(a: dict) -> str:
 
 
 def render_antigravity_agent(a: dict) -> str:
-    head = ["---", f"name: {_yq(a['name'].replace('-', '_'))}", f"description: {_yq(a['description'])}",
-            "mainAgent: false", "subagent: true", "---"]
-    body = (READ_ONLY_NOTE if _read_only(a) else "") + a["_body"]
+    main_agent = a.get("antigravity_main_agent", True)
+    tools = _antigravity_tools(a)
+    head = [
+        "---",
+        f"name: {_yq(a['name'].replace('-', '_'))}",
+        f"description: {_yq(a['description'])}",
+        f"mainAgent: {'true' if main_agent else 'false'}",
+        "subagent: true",
+        "tools:",
+    ]
+    head += [f"  - {t}" for t in tools]
+    head.append("---")
+    if _read_only(a):
+        note = AG_READ_ONLY_SHELL_NOTE if "run_command" in tools else AG_READ_ONLY_PURE_NOTE
+    else:
+        note = ""
+    body = note + a["_body"]
     return "\n".join(head) + "\n" + GENERATED + "\n\n" + body
 
 
