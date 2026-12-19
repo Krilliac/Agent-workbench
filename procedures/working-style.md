@@ -13,6 +13,7 @@ core:
   - Do not drop a planned feature because a seam does not exist: build the seam. Gate a risky-but-legitimate command (permission, confirmation, audit) instead of removing it. Wire up orphaned code rather than deleting it. (Nathan, 2026-10-24)
   - Never hardcode user-specific paths or drive letters in scripts, CMake or code; use env vars, flags, or resolve the location at runtime. (Nathan, 2026-07-02)
   - Every long goal needs a stop condition plus a time, turn or token ceiling; stop after a usage limit or two repeated infrastructure failures. At about 90 percent of the usage cap start no new lanes; finish and hand off. (Nathan, 2026-11-12)
+  - Upstream bug reports are a standing authorization: when you hit a verified upstream issue and hold measured repro data, submit a sanitized report to the official tracker (comment on the canonical issue rather than duplicating; strip usernames, hostnames, IDs, private paths and secrets) and link the URL. (Nathan, 2026-12-13)
   - Never present static reasoning as equivalent to a compiler or test result; say which one you hold. Report counts (passed/failed/skipped), not bare exit codes. (undated)
 claude:
   - When you enter a project mid-session, read that project's memory index first; it is only auto-loaded for the folder the session started in. (undated)
@@ -42,6 +43,7 @@ Open this when: starting a session or a long goal; deciding whether to ask or ac
 ### Fix what you encounter
 - **A bug, flake, stray error, broken script or stale doc you run into while doing something else is yours.** Root-cause it, fix it on its own branch/PR (do not bloat the current change), verify, report. Hand it back only when the fix needs credentials, a production deploy or a real design decision. _(undated)_
 - **After scoped work is complete, cheap workers may harvest nearby opportunities.** Implement them only when clearly in scope and low risk; otherwise list them as follow-ups. _(undated; from the public orchestration policy)_
+- **Report verified upstream bugs directly (standing authorization).** When the issue is in a third-party tool, library or service, is verified, and you hold measured repro data, submit a sanitized report to its official tracker without asking first. Comment on the canonical issue instead of opening a duplicate; strip usernames, hostnames, account or session IDs, private paths and secrets; include versions, steps and the measured numbers; link the URL(s) in your report. An unverified suspicion is not a report. _(Nathan, 2026-12-13)_
 - **When project rules are being skipped, call it out: name the rule, where it lives, and where in the current work it applies.** Long prose-heavy instruction files bury trigger-action rules at the end, so keep trigger-action rules short and near the top. _(Nathan, 2026-06-06)_
 
 ### Failure ledger and reporting
