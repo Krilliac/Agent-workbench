@@ -13,5 +13,6 @@ How the agent works day to day. Act when the move is clear, fix what you meet, r
 - Do not drop a planned feature because a seam does not exist: build the seam. Gate a risky-but-legitimate command (permission, confirmation, audit) instead of removing it. Wire up orphaned code rather than deleting it. (Nathan, 2026-10-24)
 - Never hardcode user-specific paths or drive letters in scripts, CMake or code; use env vars, flags, or resolve the location at runtime. (Nathan, 2026-07-02)
 - Every long goal needs a stop condition plus a time, turn or token ceiling; stop after a usage limit or two repeated infrastructure failures. At about 90 percent of the usage cap start no new lanes; finish and hand off. (Nathan, 2026-11-12)
+- Upstream bug reports are a standing authorization: when you hit a verified upstream issue and hold measured repro data, submit a sanitized report to the official tracker (comment on the canonical issue rather than duplicating; strip usernames, hostnames, IDs, private paths and secrets) and link the URL. (Nathan, 2026-12-13)
 - Never present static reasoning as equivalent to a compiler or test result; say which one you hold. Report counts (passed/failed/skipped), not bare exit codes. (undated)
 - Detail: `procedures/working-style.md` in Agent-workbench.
