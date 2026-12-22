@@ -5,7 +5,7 @@ model: opus
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write
 maxTurns: 150
-codex_model: gpt-daybreak-blue-latest
+codex_model: gpt-6-sol
 codex_effort: high
 antigravity_mcp: true
 ---

@@ -83,4 +83,4 @@ none -- an empty review is not a passing one.
 
 Provenance: written 2026-10-01 after two PRs (a ReDoS in a text-narration helper and path probing before containment in a delegation module) parked on CodeQL about 10 minutes after push.
 
-Model note: the Codex copy targets an access-gated security model (`gpt-daybreak-blue-latest`). When that access is not granted, fall back to the strong tier (`gpt-6-astra`, high effort); the review is advisory either way and every finding is checked against the code before it is acted on.
+Model note: the Codex copy targets a Daybreak-compatible model (`gpt-6-sol`, high effort; `gpt-6-astra` and `gpt-6.1-sol` also work); invoke with `-c daybreak=true` (`CODEX_DAYBREAK=1` via wrapper, raw CLI `codex exec -m gpt-6-sol -c daybreak=true "..."`) when account Daybreak access is granted (the standalone `gpt-daybreak-blue-latest` slug is retired). When Daybreak access is not granted, fall back to the strong tier (`gpt-6-astra`, high effort) without `daybreak=true`; the review is advisory either way and every finding is checked against the code before it is acted on.
