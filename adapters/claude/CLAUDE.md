@@ -17,6 +17,7 @@ How the agent works day to day. Act when the move is clear, fix what you meet, r
 - Never hardcode user-specific paths or drive letters in scripts, CMake or code; use env vars, flags, or resolve the location at runtime. (Nathan, 2026-07-02)
 - Every long goal needs a stop condition plus a time, turn or token ceiling; stop after a usage limit or two repeated infrastructure failures. At about 90 percent of the usage cap start no new lanes; finish and hand off. (Nathan, 2026-11-12)
 - Never present static reasoning as equivalent to a compiler or test result; say which one you hold. Report counts (passed/failed/skipped), not bare exit codes. (undated)
+- Lead complex technical, ML-architecture, metric, or benchmark explanations with a 1-2 sentence plain-English takeaway (plus a brief analogy for unfamiliar mechanisms) before jargon and raw tables; include Fahrenheit alongside Celsius when reporting GPU/hardware temps. (Nathan, 2026-12-23)
 - When you enter a project mid-session, read that project's memory index first; it is only auto-loaded for the folder the session started in. (undated)
 - Detail: `~/.claude/docs/procedures/working-style.md`.
 
@@ -44,6 +45,7 @@ Never weaken security to pass a check, never route around a denial, keep secrets
 - Secrets, credentials, account data, user-profile paths and raw exploit or cheat evidence never go to remote or cloud models, external agents or other tiers. Grep every outbound brief first; security advisers are text-only. (lesson, 2026-11-18)
 - Destructive actions need approval: force pushes, `--no-verify`, recursive deletes of roots, name-based process kills, bare `git stash`, writing git identity config. Kill only PIDs you started; delete only what you created. (lesson, 2026-11-18)
 - External writes need a go-ahead: replying on PRs or comments, posting, publishing. A subagent's blocked external write is a stop-and-report event, not something the coordinator quietly redoes. (Nathan, 2026-10-23)
+- Upstream bug reports (issues) with measured repro data have standing authorization to submit directly (sanitized); upstream code PRs to external maintained repos still require showing the diff inline first, an independent secondary review, and explicit go-ahead. (Nathan, 2026-12-13 and 2026-12-22)
 - Permission presets are per user and never shipped as defaults; parity of rules is not parity of permission posture. Do not translate allow-lists or skip-prompt flags between tools. (lesson, 2026-07-09)
 - Downloads: name the file, source and size, then ask, unless the user's request already authorised it. Drivers, system settings and elevated installers always need an explicit OK. (undated)
 - A guardrail hook set denies bare or message-less `git stash`, `git config user.*` writes and execution-policy bypass, asks before force pushes and `--no-verify`. Self-test after any hook edit. (lesson, 2026-10-10)

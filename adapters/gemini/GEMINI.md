@@ -15,6 +15,7 @@ Rules are listed by priority. When a project's own instructions are stricter, th
 - Never hardcode user-specific paths or drive letters in scripts, CMake or code; use env vars, flags, or resolve the location at runtime. (Nathan, 2026-07-02)
 - Every long goal needs a stop condition plus a time, turn or token ceiling; stop after a usage limit or two repeated infrastructure failures. At about 90 percent of the usage cap start no new lanes; finish and hand off. (Nathan, 2026-11-12)
 - Never present static reasoning as equivalent to a compiler or test result; say which one you hold. Report counts (passed/failed/skipped), not bare exit codes. (undated)
+- Lead complex technical, ML-architecture, metric, or benchmark explanations with a 1-2 sentence plain-English takeaway (plus a brief analogy for unfamiliar mechanisms) before jargon and raw tables; include Fahrenheit alongside Celsius when reporting GPU/hardware temps. (Nathan, 2026-12-23)
 - Keep this file short: routing and hard rules here, detail behind pointers. Antigravity caps one rule file at 24,000 bytes and the aggregate always-on rules at 20,000 tokens. (Nathan, 2026-06-06)
 - Detail: `procedures/working-style.md`.
 
@@ -37,6 +38,7 @@ Rules are listed by priority. When a project's own instructions are stricter, th
 - Secrets, credentials, account data, user-profile paths and raw exploit or cheat evidence never go to remote or cloud models, external agents or other tiers. Grep every outbound brief first; security advisers are text-only. (lesson, 2026-11-18)
 - Destructive actions need approval: force pushes, `--no-verify`, recursive deletes of roots, name-based process kills, bare `git stash`, writing git identity config. Kill only PIDs you started; delete only what you created. (lesson, 2026-11-18)
 - External writes need a go-ahead: replying on PRs or comments, posting, publishing. A subagent's blocked external write is a stop-and-report event, not something the coordinator quietly redoes. (Nathan, 2026-10-23)
+- Upstream bug reports (issues) with measured repro data have standing authorization to submit directly (sanitized); upstream code PRs to external maintained repos still require showing the diff inline first, an independent secondary review, and explicit go-ahead. (Nathan, 2026-12-13 and 2026-12-22)
 - Permission presets are per user and never shipped as defaults; parity of rules is not parity of permission posture. Do not translate allow-lists or skip-prompt flags between tools. (lesson, 2026-07-09)
 - Downloads: name the file, source and size, then ask, unless the user's request already authorised it. Drivers, system settings and elevated installers always need an explicit OK. (undated)
 - Permissive tool presets (auto-execution, allow-all, unrestricted approval) are per-user settings, never defaults to ship; the never-weaken rule still binds the agent. (undated)

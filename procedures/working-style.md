@@ -14,6 +14,7 @@ core:
   - Never hardcode user-specific paths or drive letters in scripts, CMake or code; use env vars, flags, or resolve the location at runtime. (Nathan, 2026-07-02)
   - Every long goal needs a stop condition plus a time, turn or token ceiling; stop after a usage limit or two repeated infrastructure failures. At about 90 percent of the usage cap start no new lanes; finish and hand off. (Nathan, 2026-11-12)
   - Never present static reasoning as equivalent to a compiler or test result; say which one you hold. Report counts (passed/failed/skipped), not bare exit codes. (undated)
+  - Lead complex technical, ML-architecture, metric, or benchmark explanations with a 1-2 sentence plain-English takeaway (plus a brief analogy for unfamiliar mechanisms) before jargon and raw tables; include Fahrenheit alongside Celsius when reporting GPU/hardware temps. (Nathan, 2026-12-23)
 claude:
   - When you enter a project mid-session, read that project's memory index first; it is only auto-loaded for the folder the session started in. (undated)
 codex:
@@ -52,6 +53,7 @@ Open this when: starting a session or a long goal; deciding whether to ask or ac
 - **A restart is not done until observed:** check a process start time or a log line before telling the user a service restarted; "restart" commands can no-op. _(Nathan, 2026-06-26)_
 - **Report the departure when you deviate from a default** (a different model tier, a different tool, a skipped gate) and why. _(Nathan, 2026-11-12)_
 - **When asked for a report artifact, publish one** rather than only describing the result in chat. _(Nathan, 2026-11-27)_
+- **Plain-language first for deep technical explanations.** When explaining ML architectures, training metrics, or hardware/benchmark verdicts, lead with a 1-2 sentence plain-English takeaway (and a concrete analogy when introducing an unfamiliar mechanism) before technical detail and tables; report GPU/hardware temperatures with Fahrenheit alongside Celsius. _(Nathan, 2026-12-23)_
 
 ### Build the seam; wire up orphans
 - **Do not drop a planned feature because a data path or seam does not exist yet; build the infrastructure.** A command with legitimate recovery or moderation use is gated (permission level, confirmation, audit trail), not removed. _(Nathan, 2026-10-24)_
@@ -77,6 +79,7 @@ Open this when: starting a session or a long goal; deciding whether to ask or ac
 - **After each meaningful milestone write a compact checkpoint:** decisions and invariants, changed files, risks, exact tests run, next steps. New workers read it instead of replaying a long history. _(undated; from the public orchestration policy)_
 - **Commit a WIP checkpoint after each design item and before long test runs;** an agent cannot see its own turn counter. Size briefs so one agent can finish in about 150 tool calls and split a large block into two lanes. _(lesson, 2026-10-23)_
 - **A handoff states where the work actually is** (branch, last commit, what is verified by running versus by reading, what is open), not where the plan said it would be. _(Nathan, 2026-11)_
+- **Cross-agent handoffs include relevant conversation IDs** (current chat plus key predecessor IDs) so the receiving agent can inspect raw transcripts directly. Treat another agent's prior dismissal or rejection of an optimization or fix as a hypothesis to re-verify against current code and measurements, not a settled fact. _(Nathan, 2026-12-10 and 2026-12-20)_
 - **Keep the always-loaded instruction file short:** routing and hard rules there, detail behind pointers; new lessons go in the relevant procedure. _(Nathan, 2026-06-06)_
 
 ### Small habits that recur

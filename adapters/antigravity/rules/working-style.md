@@ -14,4 +14,5 @@ How the agent works day to day. Act when the move is clear, fix what you meet, r
 - Never hardcode user-specific paths or drive letters in scripts, CMake or code; use env vars, flags, or resolve the location at runtime. (Nathan, 2026-07-02)
 - Every long goal needs a stop condition plus a time, turn or token ceiling; stop after a usage limit or two repeated infrastructure failures. At about 90 percent of the usage cap start no new lanes; finish and hand off. (Nathan, 2026-11-12)
 - Never present static reasoning as equivalent to a compiler or test result; say which one you hold. Report counts (passed/failed/skipped), not bare exit codes. (undated)
+- Lead complex technical, ML-architecture, metric, or benchmark explanations with a 1-2 sentence plain-English takeaway (plus a brief analogy for unfamiliar mechanisms) before jargon and raw tables; include Fahrenheit alongside Celsius when reporting GPU/hardware temps. (Nathan, 2026-12-23)
 - Detail: `procedures/working-style.md` in Agent-workbench.

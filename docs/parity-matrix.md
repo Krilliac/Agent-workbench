@@ -8,9 +8,9 @@ Which tool carried each canonical rule **before** this repository became the sou
 
 | Procedure | Core rules | Claude Code yes/partial/stale/no | Codex yes/partial/stale/no | Gemini/AG yes/partial/stale/no | Copilot yes/partial/stale/no | ChatGPT yes/partial/stale/no |
 |---|---|---|---|---|---|---|
-| [Working style](../procedures/working-style.md) | 7 | 3/0/0/4 | 1/2/0/4 | 2/1/1/3 | 2/1/1/3 | 0/0/0/7 |
+| [Working style](../procedures/working-style.md) | 8 | 3/0/0/5 | 1/2/0/5 | 2/1/1/4 | 2/1/1/4 | 0/0/0/8 |
 | [Verification](../procedures/verification.md) | 7 | 5/2/0/0 | 0/4/0/3 | 2/2/0/3 | 2/1/0/4 | 0/0/0/7 |
-| [Permissions and safety](../procedures/permissions-safety.md) | 7 | 2/4/0/1 | 2/3/0/2 | 2/1/0/4 | 2/1/0/4 | 0/0/0/7 |
+| [Permissions and safety](../procedures/permissions-safety.md) | 8 | 2/4/0/2 | 2/3/0/3 | 2/1/0/5 | 2/1/0/5 | 0/0/0/8 |
 | [Model routing and delegation](../procedures/model-routing.md) | 7 | 6/0/0/1 | 1/3/0/3 | 0/1/0/6 | 0/0/0/7 | 0/0/0/7 |
 | [Review loop](../procedures/review-loop.md) | 7 | 2/2/0/3 | 1/3/0/3 | 0/1/0/6 | 0/1/0/6 | 0/0/0/7 |
 | [Git, worktrees, PRs and merge trains](../procedures/git-worktree.md) | 8 | 5/3/0/0 | 2/2/0/4 | 1/3/0/4 | 1/2/0/5 | 0/0/0/8 |
@@ -22,7 +22,7 @@ Which tool carried each canonical rule **before** this repository became the sou
 | [Sonder local-model offload](../procedures/sonder.md) | 6 | 5/1/0/0 | 3/3/0/0 | 4/0/1/1 | 4/0/1/1 | 0/0/0/6 |
 | [Delegating to other agent tools](../procedures/external-agents.md) | 6 | 6/0/0/0 | 0/5/0/1 | 0/1/1/4 | 0/1/1/4 | 0/0/0/6 |
 | [Memory, self-improvement, backups and instruction-file upkeep](../procedures/memory-maintenance.md) | 5 | 4/0/0/1 | 2/0/2/1 | 1/1/0/3 | 1/1/0/3 | 0/0/0/5 |
-| **All** | 90 | **66/13/0/11** | **22/33/3/32** | **13/12/4/61** | **13/9/4/64** | **0/0/0/90** |
+| **All** | 92 | **66/13/0/13** | **22/33/3/34** | **13/12/4/63** | **13/9/4/66** | **0/0/0/92** |
 
 ## Rule by rule
 
@@ -37,6 +37,7 @@ Which tool carried each canonical rule **before** this repository became the sou
 | No hardcoded user paths/drives | no | no | stale | stale | no |
 | Goal ceilings; no new lanes near cap | no | partial | partial | partial | no |
 | Static reasoning is not test proof | yes | partial | yes | yes | no |
+| Plain-language first; °F alongside °C | no | no | no | no | no |
 
 ### [Verification](../procedures/verification.md)
 
@@ -59,6 +60,7 @@ Which tool carried each canonical rule **before** this repository became the sou
 | Secrets never to remote/cloud models | partial | partial | partial | partial | no |
 | Destructive actions need approval | yes | partial | no | no | no |
 | External writes need go-ahead | partial | no | no | no | no |
+| Upstream bug reports vs. PR gate | no | no | no | no | no |
 | Presets per user, never shipped | no | partial | no | no | no |
 | Downloads: name file/source/size, then ask unless authorised | partial | no | no | no | no |
 
